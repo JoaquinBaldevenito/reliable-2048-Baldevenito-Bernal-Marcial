@@ -8,8 +8,8 @@ CLASSES=(
     "ar.edu.unrc.game2048.Cell"
     "ar.edu.unrc.game2048.Movement"
 )
-SEARCH_BUDGET=60
-SEED=42
+SEARCH_BUDGET=10000
+SEED=2048
 
 # 1. Verificar que esté activo Java 8 (requerido por EvoSuite 1.0.6)
 JAVA_VER=$(java -version 2>&1 | awk -F '"' '/version/ {print $2}')
@@ -30,13 +30,15 @@ rm -f src/test/java/ar/edu/unrc/game2048/*_ESTest*.java
 
 CLASS_PATH="$(pwd)/target/classes"
 
-# 4. Generar tests con semilla fija
+# 4. Generar tests con semilla fija y presupuesto determinista.
+# Con MaxFitnessEvaluations, search_budget se interpreta como evaluaciones (no segundos).
 for TARGET_CLASS in "${CLASSES[@]}"; do
     printf "\nGenerating EvoSuite tests for %s...\n" "$TARGET_CLASS"
     java -jar "$EVOSUITE_JAR" \
         -projectCP "$CLASS_PATH" \
         -class "$TARGET_CLASS" \
         -seed="$SEED" \
+        -Dstopping_condition=MaxFitnessEvaluations \
         -Dsearch_budget="$SEARCH_BUDGET" \
         -Dtest_dir=src/test/java \
         -Duse_separate_classloader=false

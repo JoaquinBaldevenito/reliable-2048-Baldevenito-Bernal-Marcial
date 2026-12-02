@@ -37,11 +37,11 @@ El script `runEvosuite.sh`:
 
 1. Descarga `evosuite-1.0.6.jar` si no está.
 2. Corre `mvn clean compile`.
-3. Corre EvoSuite sobre `Board`, `Cell` y `Movement`, con 60 segundos de búsqueda por clase (`-Dsearch_budget=60`).
+3. Corre EvoSuite sobre `Board`, `Cell` y `Movement` con seed fija y presupuesto determinista: `-seed=2048 -Dstopping_condition=MaxFitnessEvaluations -Dsearch_budget=10000` (evaluaciones).
 4. Escribe los tests en `src/test/java/ar/edu/unrc/game2048/`. **Reemplaza** los `*_ESTest.java` y `*_ESTest_scaffolding.java` existentes.
 5. Corre `mvn test -Pevosuite`.
 
-EvoSuite es aleatorio, así que cada corrida genera tests distintos. Solo hace falta correrlo de nuevo si cambiaron `Board` o `Cell`.
+Con seed fija y `MaxFitnessEvaluations`, la generación es reproducible. Solo hace falta correrlo de nuevo si cambiaron `Board`, `Cell` o `Movement`.
 
 ---
 
