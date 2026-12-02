@@ -25,6 +25,29 @@ replay_pid*
 
 target/
 
+# Build directories
+build/
+bin/
+out/
+
+# Gradle
+.gradle/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+
+# JaCoCo execution data
+*.exec
+
 __pycache__/
 
 .env

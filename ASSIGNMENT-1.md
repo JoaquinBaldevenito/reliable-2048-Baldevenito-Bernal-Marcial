@@ -19,6 +19,8 @@ This is a minimal implementation of the 2048 game designed for a software testin
 - Java 17 or higher
 - Maven 3.6 or higher
 
+> **Nota de versiones:** el bytecode objetivo del proyecto es Java 8 (`maven.compiler.source`/`maven.compiler.target` = 1.8 en `pom.xml`), mientras que el JDK de ejecución activo es Java 11 (ver `mise.toml`). Las herramientas automatizadas (p. ej., los tests de EvoSuite) requieren bytecode/runtime Java 8, mientras que Daikon requiere Java 11 o más.
+
 ### Build and Run
 
 ```bash

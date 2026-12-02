@@ -23,6 +23,8 @@ mise exec java@temurin-8 -- <comando>
 
 `mise exec` pone Java 8 en el `PATH` solo durante ese comando. Cuando termina, se vuelve a usar lo que dice `mise.toml`.
 
+> **Distinción bytecode/runtime:** el proyecto compila a bytecode Java 8 (`maven.compiler.source`/`maven.compiler.target` = 1.8 en `pom.xml`), mientras que el JDK de ejecución configurado en `mise.toml` es Java 11. EvoSuite (su runner de tests generados) requiere Java 8; Daikon requiere Java 11 o más. Por eso los tests de EvoSuite se ejecutan con `mise exec java@temurin-8 -- ...` y el resto de las herramientas con el Java 11 del repo.
+
 ---
 
 ## 1. Generar los tests con EvoSuite (opcional)
