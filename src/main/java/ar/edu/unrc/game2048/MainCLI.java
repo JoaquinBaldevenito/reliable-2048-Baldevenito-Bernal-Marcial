@@ -1,5 +1,6 @@
 package ar.edu.unrc.game2048;
 
+import java.util.Random;
 import java.util.Scanner;
 
 /**
@@ -9,16 +10,26 @@ import java.util.Scanner;
  * It demonstrates how to use the Board class and its methods.
  */
 public class MainCLI {
+    private static final String SEED_OPTION = "--seed";
+
     private final Board board;
     private final Scanner scanner;
-    
+
     public MainCLI() {
-        this.board = new Board();
+        this(new Random().nextLong());
+    }
+
+    public MainCLI(long seed) {
+        this.board = new Board(Board.DEFAULT_SIZE, new AddRandomTile(seed));
         this.scanner = new Scanner(System.in);
     }
 
     public MainCLI(String initialBoard) {
-        this.board = new Board(initialBoard);
+        this(initialBoard, new Random().nextLong());
+    }
+
+    public MainCLI(String initialBoard, long seed) {
+        this.board = new Board(initialBoard, new AddRandomTile(seed));
         this.scanner = new Scanner(System.in);
     }
 
@@ -83,14 +94,47 @@ public class MainCLI {
     }
     
     public static void main(String[] args) {
-        if (args.length > 1) {
-            System.err.println("Usage: MainCLI [initial-board]");
-            System.exit(2);
-            return;
+        String initialBoard = null;
+        Long requestedSeed = null;
+
+        for (int i = 0; i < args.length; i++) {
+            String argument = args[i];
+            if (argument.equals(SEED_OPTION)) {
+                if (i + 1 >= args.length) {
+                    usage("Missing value for --seed");
+                    return;
+                }
+                try {
+                    requestedSeed = Long.parseLong(args[++i]);
+                } catch (NumberFormatException exception) {
+                    usage("Invalid seed: " + args[i]);
+                    return;
+                }
+            } else if (argument.startsWith(SEED_OPTION + "=")) {
+                String value = argument.substring(SEED_OPTION.length() + 1);
+                try {
+                    requestedSeed = Long.parseLong(value);
+                } catch (NumberFormatException exception) {
+                    usage("Invalid seed: " + value);
+                    return;
+                }
+            } else if (argument.startsWith("--")) {
+                usage("Unknown option: " + argument);
+                return;
+            } else if (initialBoard == null) {
+                initialBoard = argument;
+            } else {
+                usage("Too many arguments");
+                return;
+            }
         }
+
+        long seed = requestedSeed != null ? requestedSeed : new Random().nextLong();
+        System.out.println("Seed: " + seed);
+
         MainCLI game;
         try {
-            game = args.length == 0 ? new MainCLI() : new MainCLI(args[0]);
+            game = initialBoard == null ? new MainCLI(seed) : new MainCLI(initialBoard, seed);
         } catch (IllegalArgumentException exception) {
             System.err.println("Invalid initial board: " + exception.getMessage());
             System.err.println("Expected format: [0,2,0,...] with exactly 16 valid cell values.");
@@ -98,5 +142,11 @@ public class MainCLI {
             return;
         }
         game.play();
+    }
+
+    private static void usage(String message) {
+        System.err.println(message);
+        System.err.println("Usage: MainCLI [--seed N] [initial-board]");
+        System.exit(2);
     }
 }

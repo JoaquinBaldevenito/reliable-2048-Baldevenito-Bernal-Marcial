@@ -98,11 +98,24 @@ public class Board {
      *                                  an invalid cell value
      */
     public Board(String values) {
+        this(values, new AddTileDeterministic());
+    }
+
+    /**
+     * Creates a default-size board from a string of comma-separated values using
+     * the given tile spawner.
+     *
+     * @param values the values for the 4x4 board, for example "[0,2,0,...]"
+     * @param spawner the strategy used to spawn tiles after moves
+     * @throws IllegalArgumentException if the string is malformed or contains
+     *                                  an invalid cell value
+     */
+    public Board(String values, AddTileStrategy spawner) {
         int[] cellValues = parseInitialBoard(values);
         this.size = DEFAULT_SIZE;
         this.grid = new Cell[size][size];
         this.score = 0;
-        this.spawner = new AddTileDeterministic();
+        this.spawner = spawner;
         validateInitialBoard(fillGrid(cellValues));
     }
 

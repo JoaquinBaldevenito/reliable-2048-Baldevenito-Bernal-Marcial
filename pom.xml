@@ -63,6 +63,8 @@
                                 <include>**/BoardTest.java</include>
                                 <include>**/CellTest.java</include>
                                 <include>**/MovementTest.java</include>
+                                <include>**/AddRandomTileTest.java</include>
+                                <include>**/MainCLITest.java</include>
                             </includes>
                             <excludes>
                                 <exclude>**/*_ESTest.java</exclude>
@@ -88,6 +90,7 @@
                                 <param>ar.edu.unrc.game2048.BoardTest</param>
                                 <param>ar.edu.unrc.game2048.CellTest</param>
                                 <param>ar.edu.unrc.game2048.MovementTest</param>
+                                <param>ar.edu.unrc.game2048.AddRandomTileTest</param>
                             </targetTests>
                             <threads>4</threads>
                             <timestampedReports>false</timestampedReports>
