@@ -307,6 +307,46 @@ pero no las secuencias aleatorias de movimientos. Por lo tanto, otra
 ejecución puede producir resultados diferentes. Los timeouts no confirman un
 fallo del juego; esas partidas no pudieron clasificarse dentro del límite.
 
+### Fuzzing de mutaciones con tableros de hasta 50×50
+
+Adaptamos el oráculo de `mutation_fuzzer.py` para reconocer tableros iniciales
+válidos e inválidos de distintos tamaños. La limitación a 4×4 mencionada antes
+corresponde a la versión anterior del mutador. Entre los mutantes inválidos se
+incluyen los que tienen una cantidad de celdas que no forma un cuadrado: esos
+tableros también se envían a Java para comprobar que sean rechazados.
+
+Ejecutamos cinco mutantes por cada uno de los 235 tableros generados
+anteriormente, aplicando hasta tres mutaciones por intento y usando seed 42:
+
+```bash
+python3 mutation_fuzzer.py \
+  --input grammar-based-fuzzer/fuzzed_boards_50x50.txt \
+  --output grammar-based-fuzzer/mutated_boards_2.txt \
+  --fails grammar-based-fuzzer/fails_2.txt \
+  --mutants 5 --max-mutations 3 --seed 42
+```
+
+La ejecución se realizó con el fuzzer y el juego compilado en un directorio
+aislado, sin modificar el `target` del repositorio. Los resultados fueron:
+
+```text
+Mutants: 1175
+PASS: 1175/1175
+FAIL: 0/1175
+UNRESOLVED: 0/1175
+```
+
+`PASS` significa que Java rechazó correctamente el tablero inválido; `FAIL`
+señala un comportamiento inesperado y `UNRESOLVED` una ejecución que no pudo
+clasificarse, por ejemplo por timeout. No se encontraron fallos en esta
+ejecución. De los mutantes, 336 conservaban los corchetes pero tenían una
+cantidad no cuadrada de celdas; todos fueron rechazados correctamente.
+
+Los 1.175 tableros mutados quedaron en
+`grammar-based-fuzzer/mutated_boards_2.txt`. El archivo
+`grammar-based-fuzzer/fails_2.txt` quedó vacío porque no hubo fallos ni casos
+inconclusos. La seed permite volver a generar los mismos mutantes.
+
 ---
 
 # Ejercicio 2: OASIs
