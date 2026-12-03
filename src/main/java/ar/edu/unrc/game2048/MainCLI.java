@@ -137,7 +137,7 @@ public class MainCLI {
             game = initialBoard == null ? new MainCLI(seed) : new MainCLI(initialBoard, seed);
         } catch (IllegalArgumentException exception) {
             System.err.println("Invalid initial board: " + exception.getMessage());
-            System.err.println("Expected format: [0,2,0,...] with exactly 16 valid cell values.");
+            System.err.println("Expected format: [0,2,0,...] with a square number of valid cell values.");
             System.exit(2);
             return;
         }

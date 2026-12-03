@@ -39,6 +39,27 @@ public class BoardTest {
     }
 
     @Test
+    public void createSquareBoardsFromStrings() {
+        Board small = new Board("[2,4,0,0]");
+        Board large = new Board("[2,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,8]");
+
+        assertEquals(2, small.getSize());
+        assertEquals(4, small.getCell(0, 1).getValue());
+        assertEquals(5, large.getSize());
+        assertEquals(8, large.getCell(4, 4).getValue());
+        assertTrue(small.repOK());
+        assertTrue(large.repOK());
+    }
+
+    @Test
+    public void rejectNonSquareOrInvalidSmallBoards() {
+        assertThrows(IllegalArgumentException.class, () -> new Board("[2,4,0,0,0]"));
+        assertThrows(IllegalArgumentException.class, () -> new Board("[2]"));
+        assertThrows(IllegalArgumentException.class, () -> new Board("[2,4,4,2]"));
+        assertThrows(IllegalArgumentException.class, () -> new Board("[2,4,0,1]"));
+    }
+
+    @Test
     public void createBoardFromStringWithoutBrackets() {
         assertThrows(IllegalArgumentException.class, () -> new Board("0,0,0"));
     }
