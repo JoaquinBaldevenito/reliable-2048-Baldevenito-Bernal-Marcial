@@ -240,3 +240,36 @@ However, automated tools do not match the oracle precision of the **manual test 
 The **CLI Fuzzer** is uniquely complementary: it is the only technique that exercises `MainCLI` (which sits at 0% across all unit test suites) and validates end-to-end program execution. Its primary limitation lies in oracle strength: without differential testing or reference models, it relies strictly on crashes and `repOK()` assertion checks. Furthermore, purely random input generation cannot navigate through the state space toward deep game milestones such as the 2048 winning tile.
 
 **Conclusion:** A multi-layered strategy provides the highest assurance: EvoSuite quickly builds baseline structural branch coverage, manual unit testing guarantees domain correctness through semantic oracles, and CLI fuzzing paired with invariants guards against end-to-end runtime corruption.
+
+---
+
+## Extra: 20,000 fuzzing executions with seed 42
+
+We used the project's `fuzzer.py` to run 20,000 games with assertions enabled
+and seed 42. For each game, the fuzzer generated a sequence of 1,000 to 49,999
+random moves. We used this command from the repository root:
+
+```bash
+mvn compile && python3 fuzzer.py --trials 20000 --seed 42
+```
+
+| Result | Executions |
+| --- | ---: |
+| PASS | 20,000 |
+| FAIL | 0 |
+| UNRESOLVED | 0 |
+
+All executions returned exit code 0, without errors on `stderr` or timeouts.
+Every game printed `Seed: 42`. All 20,000 games reached Game Over, and none
+displayed the message for reaching 2048.
+
+Since we ran with `-ea`, `board.repOK()` was checked after each processed
+move, and no assertion failed. We did not find a crash or an invariant
+violation in these runs. This does not mean the game is completely correct:
+the fuzzer does not check whether merges or scores are right, and we did not
+measure coverage.
+
+The seed controls the game's tile generation, not the fuzzer's random move
+sequences. Running the command again uses seed 42 for the game but will not
+necessarily generate the same moves. We also did not run these cases without
+assertions or with other game seeds.
