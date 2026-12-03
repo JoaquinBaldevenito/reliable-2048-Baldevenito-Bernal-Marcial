@@ -115,8 +115,9 @@ Corrida realizada el 2 de diciembre de 2026 sobre el código actual. PIT generó
 | Fuzzer CLI | 20 ejecuciones | — | — | — | — | ~7 s |
 | Daikon | 78 tests / 137 PPTs | — | — | — | — | ~10 s |
 
-El fuzzer del CLI terminó 20/20 ejecuciones sin fallos. Daikon produjo 911 líneas
-de invariantes sobre la traza de EvoSuite.
+El fuzzer del CLI terminó 20/20 ejecuciones en la configuración base y
+20,000/20,000 en una corrida extra con seed 42, sin fallos. Daikon produjo 911
+líneas de invariantes sobre la traza de EvoSuite.
 
 > Las filas de fuzzing basado en gramática, fuzzing de mutaciones y OASIs no
 > forman parte de esta medición final; sus resultados están en la sección de A5.

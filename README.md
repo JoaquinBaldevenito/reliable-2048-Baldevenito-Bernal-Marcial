@@ -69,7 +69,8 @@ La suite manual actual tiene **121 tests**. Sobre el código actual:
 | Randoop | 530 | 53.8% | 52.9% | 51% | 91% |
 | EvoSuite | 85 | 63.6% | 66.9% | 58% | 84% |
 
-Además, el fuzzer del CLI completó **20/20** ejecuciones sin fallos y Daikon
+Además, el fuzzer del CLI completó **20/20** ejecuciones en la configuración
+base y **20,000/20,000** en una corrida extra con seed 42, sin fallos. Daikon
 infirió **137 PPTs** y **911 líneas de invariantes** sobre la traza de EvoSuite.
 Los detalles, la comparación histórica y las limitaciones están en el
 [guía para la defensa](GUIA-DEFENSA.md).

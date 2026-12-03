@@ -200,7 +200,7 @@ The method initializes an empty string, determines sequence length via `random.r
 
 ### Fuzzer Execution Results
 
-Running the baseline configuration in `main()` (1000 to 50000 moves, 20 trials) produced: **20 PASS, 0 FAIL, 0 UNRESOLVED**. The game consistently terminated with exit code 0 and produced no output on `stderr`.
+Running the baseline configuration in `main()` (1000 to 50000 moves, 20 trials) produced: **20 PASS, 0 FAIL, 0 UNRESOLVED**. The game consistently terminated with exit code 0 and produced no output on `stderr`. A larger 20,000-trial run with seed 42 is reported in the appendix.
 
 To observe how game depth varies with input size, additional experiments were conducted tracking maximum tile values and scores:
 
@@ -239,11 +239,11 @@ However, automated tools do not match the oracle precision of the **manual test 
 
 The **CLI Fuzzer** is uniquely complementary: it is the only technique that exercises `MainCLI` (which sits at 0% across all unit test suites) and validates end-to-end program execution. Its primary limitation lies in oracle strength: without differential testing or reference models, it relies strictly on crashes and `repOK()` assertion checks. Furthermore, purely random input generation cannot navigate through the state space toward deep game milestones such as the 2048 winning tile.
 
-**Conclusion:** A multi-layered strategy provides the highest assurance: EvoSuite quickly builds baseline structural branch coverage, manual unit testing guarantees domain correctness through semantic oracles, and CLI fuzzing paired with invariants guards against end-to-end runtime corruption.
+**Conclusion:** A multi-layered strategy provides the highest assurance: EvoSuite quickly builds baseline structural branch coverage, manual unit testing checks domain correctness through semantic oracles, and CLI fuzzing with `repOK()` assertions checks end-to-end structural integrity. The 20,000-run campaign below found no crashes or invariant violations, but it does not validate merge/score correctness or measure coverage.
 
 ---
 
-## Extra: 20,000 fuzzing executions with seed 42
+## Appendix: 20,000 fuzzing executions with seed 42
 
 We used the project's `fuzzer.py` to run 20,000 games with assertions enabled
 and seed 42. For each game, the fuzzer generated a sequence of 1,000 to 49,999
