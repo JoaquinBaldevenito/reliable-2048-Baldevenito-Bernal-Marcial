@@ -21,10 +21,10 @@ mvn clean compile && python3 fuzzer.py                # Run fuzzer (with -ea ena
 
 All three suites were evaluated under identical conditions using JaCoCo and PIT (v1.15.0), using the execution commands defined in *Execution Modes* with their respective profile.
 
-Generation of automated suites:
+Generation of automated suites (historical run; the reproducible commands are in `RUN.md` and `runEvosuite.sh`):
 
 ```bash
-# Randoop (--time-limit=30, all 3 classes generated together)
+# Randoop historical run (--time-limit=30, all 3 classes generated together)
 mvn clean compile
 java -cp "lib/randoop-all-4.3.4.jar:target/classes" randoop.main.Main gentests \
   --testclass=ar.edu.unrc.game2048.Cell \
@@ -32,7 +32,7 @@ java -cp "lib/randoop-all-4.3.4.jar:target/classes" randoop.main.Main gentests \
   --testclass=ar.edu.unrc.game2048.Movement \
   --time-limit=30 --junit-output-dir=src/test/java --junit-package-name=randoopTests
 
-# EvoSuite (search_budget=60 per class; see runEvosuite.sh)
+# EvoSuite historical run (search_budget=60 per class)
 java -jar evosuite-1.0.6.jar -projectCP target/classes -class <Class> \
   -Dsearch_budget=60 -Dtest_dir=src/test/java -Duse_separate_classloader=false
 
