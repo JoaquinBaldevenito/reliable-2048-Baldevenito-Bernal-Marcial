@@ -61,11 +61,11 @@ Las consignas están en `assignments/actividades/` y los informes en
 
 ## Estado del proyecto
 
-La suite manual actual tiene **121 tests**. Sobre el código actual:
+La suite manual actual tiene **134 tests**. Sobre el código actual:
 
 | Técnica | Tests | Line | Branch | Mutation | Strength |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Manual | 121 | 73.6% | 78.9% | 78% | 96% |
+| Manual | 134 | 75.5% | 85.1% | 82% | 98% |
 | Randoop | 530 | 53.8% | 52.9% | 51% | 91% |
 | EvoSuite | 85 | 63.6% | 66.9% | 58% | 84% |
 

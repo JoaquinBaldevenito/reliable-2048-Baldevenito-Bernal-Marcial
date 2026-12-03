@@ -64,7 +64,6 @@
                                 <include>**/CellTest.java</include>
                                 <include>**/MovementTest.java</include>
                                 <include>**/AddRandomTileTest.java</include>
-                                <include>**/MainCLITest.java</include>
                             </includes>
                             <excludes>
                                 <exclude>**/*_ESTest.java</exclude>

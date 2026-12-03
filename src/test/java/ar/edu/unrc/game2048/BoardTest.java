@@ -1,5 +1,6 @@
 package ar.edu.unrc.game2048;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
@@ -1072,5 +1073,174 @@ public class BoardTest {
         Board.Position pos2 = new Board.Position(2, 1);
 
         assertNotEquals(pos1.hashCode(), pos2.hashCode());
+    }
+
+    @Test
+    public void testPositionSameRowDifferentColumnIsNotEqual() {
+        Board.Position position = new Board.Position(1, 2);
+        Board.Position other = new Board.Position(1, 3);
+
+        assertFalse(position.equals(other));
+    }
+
+    @Test
+    public void testPositionSameColumnDifferentRowIsNotEqual() {
+        Board.Position position = new Board.Position(1, 2);
+        Board.Position other = new Board.Position(2, 2);
+
+        assertFalse(position.equals(other));
+    }
+
+    @Test
+    public void createBoardFromNullStringThrows() {
+        assertThrows(IllegalArgumentException.class, () -> new Board((String) null));
+    }
+
+    @Test
+    public void createBoardFromStringWithWrongNumberOfCellsThrows() {
+        assertThrows(IllegalArgumentException.class, () -> new Board("[0,2]"));
+    }
+
+    @Test
+    public void createBoardFromStringWithNonNumericCellThrows() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new Board("[x,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0]"));
+    }
+
+    @Test
+    public void createBoardFromStringWithTooLargeCellThrows() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new Board("[99999999999999999999,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0]"));
+    }
+
+    @Test
+    public void createBoardFromStringWithNonPowerOfTwoCellThrows() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new Board("[3,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0]"));
+    }
+
+    @Test
+    public void validateInitialBoardRejectsAlreadyWonBoard() throws Exception {
+        Board board = createEmptyBoard();
+        board.setCell(0, 0, new Cell(2048));
+        board.setCell(0, 1, new Cell(2));
+
+        Method method = Board.class.getDeclaredMethod("validateInitialBoard", int.class);
+        method.setAccessible(true);
+
+        Exception exception = assertThrows(Exception.class, () -> method.invoke(board, 2));
+        assertTrue(exception.getCause().getMessage().contains("winning board"));
+    }
+
+    @Test
+    public void repOKReturnsFalseForNonPositiveSize() throws Exception {
+        Board board = createEmptyBoard();
+        setIntField(board, "size", 0);
+
+        assertFalse(board.repOK());
+    }
+
+    @Test
+    public void repOKReturnsFalseForNegativeScore() throws Exception {
+        Board board = createEmptyBoard();
+        setIntField(board, "score", -1);
+
+        assertFalse(board.repOK());
+    }
+
+    @Test
+    public void repOKReturnsFalseForNullGrid() throws Exception {
+        Board board = createEmptyBoard();
+        setField(board, "grid", null);
+
+        assertFalse(board.repOK());
+    }
+
+    @Test
+    public void repOKReturnsFalseForGridSizeMismatch() throws Exception {
+        Board board = createEmptyBoard();
+        setField(board, "grid", new Cell[3][3]);
+
+        assertFalse(board.repOK());
+    }
+
+    @Test
+    public void repOKReturnsFalseForNullRow() throws Exception {
+        Board board = createEmptyBoard();
+        Cell[][] grid = new Cell[4][4];
+        grid[1] = null;
+        setField(board, "grid", grid);
+
+        assertFalse(board.repOK());
+    }
+
+    @Test
+    public void repOKReturnsFalseForNullFirstRow() throws Exception {
+        Board board = createEmptyBoard();
+        Cell[][] grid = new Cell[4][4];
+        grid[0] = null;
+        setField(board, "grid", grid);
+
+        assertFalse(board.repOK());
+    }
+
+    @Test
+    public void repOKReturnsFalseForRowSizeMismatch() throws Exception {
+        Board board = createEmptyBoard();
+        Cell[][] grid = new Cell[4][4];
+        grid[0] = new Cell[3];
+        setField(board, "grid", grid);
+
+        assertFalse(board.repOK());
+    }
+
+    @Test
+    public void repOKReturnsFalseForNullCell() throws Exception {
+        Board board = createEmptyBoard();
+        Cell[][] grid = new Cell[4][4];
+        for (int r = 0; r < 4; r++) {
+            for (int c = 0; c < 4; c++) {
+                grid[r][c] = Cell.EMPTY;
+            }
+        }
+        grid[0][0] = null;
+        setField(board, "grid", grid);
+
+        assertFalse(board.repOK());
+    }
+
+    @Test
+    public void repOKReturnsFalseForInvalidCell() throws Exception {
+        Board board = createEmptyBoard();
+        Cell[][] grid = new Cell[4][4];
+        for (int r = 0; r < 4; r++) {
+            for (int c = 0; c < 4; c++) {
+                grid[r][c] = Cell.EMPTY;
+            }
+        }
+        grid[0][0] = invalidCell(3);
+        setField(board, "grid", grid);
+
+        assertFalse(board.repOK());
+    }
+
+    private static Cell invalidCell(int value) throws Exception {
+        Cell cell = new Cell(2);
+        Field field = Cell.class.getDeclaredField("value");
+        field.setAccessible(true);
+        field.setInt(cell, value);
+        return cell;
+    }
+
+    private static void setField(Board board, String name, Object value) throws Exception {
+        Field field = Board.class.getDeclaredField(name);
+        field.setAccessible(true);
+        field.set(board, value);
+    }
+
+    private static void setIntField(Board board, String name, int value) throws Exception {
+        Field field = Board.class.getDeclaredField(name);
+        field.setAccessible(true);
+        field.setInt(board, value);
     }
 }

@@ -14,7 +14,7 @@
 ### A1 — Tests, defectos y refactorización
 
 Se escribieron `CellTest`, `BoardTest` y `MovementTest`. Las clases de A1 suman
-hoy 115 tests; la suite manual actual, que incluye tests posteriores, tiene 121.
+hoy 132 tests; la suite manual actual, que incluye tests posteriores, tiene 134.
 
 Defectos corregidos:
 
@@ -104,16 +104,20 @@ correcta fallaba con `[2,2,4] -> [4,4]`. El mutante de doble fusión
 
 ### Medición actual
 
-Corrida realizada el 2 de diciembre de 2026 sobre el código actual. PIT generó
+Corrida realizada el 3 de diciembre de 2026 sobre el código actual. PIT generó
 298 mutantes.
 
 | Técnica | Tests | Line | Branch | Mutation | Strength | Tiempo |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Manual | 121 | 73.6% | 78.9% | 78% (232/298) | 96% | ~25 s |
+| Manual | 134 | 75.5% | 85.1% | 82% (243/298) | 98% | ~25 s |
 | Randoop | 530 | 53.8% | 52.9% | 51% (151/298) | 91% | ~64 s |
 | EvoSuite | 85 | 63.6% | 66.9% | 58% (173/298) | 84% | ~23 s |
 | Fuzzer CLI | 20 ejecuciones | — | — | — | — | ~7 s |
 | Daikon | 78 tests / 137 PPTs | — | — | — | — | ~10 s |
+
+La suite manual incorpora los tests nuevos de `Board` para el parser y
+`repOK()`, y los tests de `AddRandomTile`; `Board` queda en 100% de líneas y
+ramas. `MainCLI` queda fuera de la suite manual.
 
 El fuzzer del CLI terminó 20/20 ejecuciones en la configuración base y
 20,000/20,000 en una corrida extra con seed 42, sin fallos. Daikon produjo 911
@@ -233,7 +237,7 @@ aserciones circulares. Por eso el criterio humano es imprescindible.
 - Evaluar si `Cell.mergeWith` debe imponer el tope `< WINNING_VALUE`.
 - Incorporar invariantes funcionales a `repOK()`.
 - Regenerar Randoop y EvoSuite para cubrir `Board(String)`.
-- Versionar `MainCLITest.java`.
+- Versionar los tests nuevos de `Board`.
 - Unificar la medición histórica con la actual y documentar las diferencias.
 - Agregar una sección de *Threats to Validity* si se solicita.
 
