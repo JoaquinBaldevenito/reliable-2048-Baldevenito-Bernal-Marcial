@@ -237,6 +237,22 @@ java -cp lib/daikon.jar daikon.PrintInvariants --suppress_redundant \
 
 Formatos alternativos de `PrintInvariants`: `--format daikon|java|jml|esc|dbc`.
 
+### 8. Inferencia con todas las trazas juntas (script)
+
+```bash
+./scripts/daikon-all-traces.sh
+# genera daikon-invariants/ConsoleLauncherAllTraces.inv.gz y
+# daikon-invariants/daikon-output-all-traces.txt
+```
+
+Corre Daikon sobre las **9 trazas** ya recolectadas (manual, Randoop, EvoSuite,
+`FuzzerCLI` y `fuzzer1`…`fuzzer5`) en vez de sobre subconjuntos. No regenera las
+trazas: hay que haber corrido antes los pasos 1–6. Resultado: **142 PPTs** y
+**751 invariantes** de `Board`/`Cell`; en `Board:::OBJECT` desaparecen las
+espurias `score % this.size == 0` y `spawner == AddTileDeterministic`, mientras
+que se mantienen `score % DEFAULT_SIZE == 0`, `size >= 1` y las invariantes
+genuinas de `Cell`.
+
 ---
 
 ## Assignment 5 — Tablero inicial, fuzzing de tableros y OASIs

@@ -72,6 +72,9 @@ La suite manual actual tiene **134 tests**. Sobre el código actual:
 Además, el fuzzer del CLI completó **20/20** ejecuciones en la configuración
 base y **20,000/20,000** en una corrida extra con seed 42, sin fallos. Daikon
 infirió **137 PPTs** y **911 líneas de invariantes** sobre la traza de EvoSuite.
+La inferencia con las **9 trazas juntas** (`scripts/daikon-all-traces.sh`)
+produjo **142 PPTs** y **751 invariantes** de `Board`/`Cell`, y eliminó las
+espurias `score % this.size == 0` y `spawner == AddTileDeterministic`.
 Los detalles, la comparación histórica y las limitaciones están en el
 [guía para la defensa](GUIA-DEFENSA.md).
 

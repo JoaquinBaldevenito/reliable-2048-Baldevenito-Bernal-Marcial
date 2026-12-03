@@ -54,8 +54,12 @@ No aparecieron defectos de producto en esta etapa.
 
 ### A4 — Daikon
 
-Se generaron cuatro trazas: manual, Randoop + fuzzer, EvoSuite y EvoSuite +
-fuzzer. La traza manual produjo 129 PPTs y 734 invariantes.
+Se recolectaron trazas de cinco fuentes (manual, Randoop, `FuzzerCLI`,
+EvoSuite y 5 partidas del fuzzer con seed) y se hicieron cuatro inferencias
+separadas: manual, Randoop + fuzzer, EvoSuite y EvoSuite + fuzzer. La traza
+manual produjo 129 PPTs y 734 invariantes. Además se corrió una inferencia
+única con las **9 trazas juntas** (`scripts/daikon-all-traces.sh`): 142 PPTs y
+751 invariantes de `Board`/`Cell`.
 
 Daikon permitió identificar supuestos ocultos y varias invariantes espurias.
 La más importante fue `spawner != null`: era verdadera en los tests manuales,
@@ -63,7 +67,11 @@ pero falsa en el código actual porque `Board(int, AddTileStrategy)` acepta
 `null`. Es un defecto latente.
 
 También aportó invariantes útiles: `score % 4 == 0`, la ley de `mergeWith`
-(`2 * this.value == return.value`) y la necesidad de validar `spawner`.
+(`2 * this.value == return.value`) y la necesidad de validar `spawner`. La
+corrida con todas las trazas es la más estricta: elimina las espurias
+`score % this.size == 0` y `spawner == AddTileDeterministic`, y mantiene las
+invariantes genuinas. No agrega una invariante genuina nueva e importante (solo
+`WINNING_VALUE >= this.size`, que es débil).
 
 ### A5 — Tablero inicial, fuzzing de tableros y OASIs
 
@@ -133,7 +141,8 @@ líneas de invariantes sobre la traza de EvoSuite.
 - **A3:** manual 101 tests, 76/74/75/100; Randoop 1243 tests, 71/66/62/95;
   EvoSuite 83 tests, 82/80/74/89.
 - **A4:** manual 129 PPTs y 734 invariantes; Randoop + fuzzer 718; EvoSuite 802;
-  EvoSuite + fuzzer 790.
+  EvoSuite + fuzzer 790; todas las trazas 142 PPTs y 751 invariantes de
+  `Board`/`Cell`.
 - **A5:** 2.000 tableros válidos; 10.000 mutantes, 100 fallos iniciales y 0
   fallos después de las correcciones.
 
@@ -192,10 +201,10 @@ Precauciones:
 | --- | --- | --- | --- |
 | `this.value one of {2,4}` en `canMergeWith` | Los tests solo usaban 2 y 4 | `new Cell(8).canMergeWith(new Cell(8))` | Los tests estaban sesgados a valores pequeños |
 | `return.value one of {4,8}` en `mergeWith` | Ídem | `8 + 8 = 16` | La traza ampliada con fuzzer la elimina |
-| `this.score % this.size == 0` | En 4×4 parece cierta | En 3×3, `2 + 2 = 4` y `4 % 3 != 0` | Faltaban tests de otros tamaños |
+| `this.score % this.size == 0` | En 4×4 parece cierta | En 3×3, `2 + 2 = 4` y `4 % 3 != 0` | La elimina la corrida con todas las trazas (Randoop mezcla tamaños con puntaje) |
 | `DEFAULT_SIZE != size(grid[]) - 1` | “Nunca 5×5” | `new Board(5)` | Faltaban tests de tamaños |
 | `WINNING_VALUE > this.score` | Parecía siempre cierta | Una partida con puntaje 2268 | El fuzzer con semilla la refuta |
-| `spawner is AddTileDeterministic` | El juego real usa `AddRandomTile` | `new Board()` con spawner aleatorio | El Strategy sesgó la traza |
+| `spawner is AddTileDeterministic` | El juego real usa `AddRandomTile` | `new Board()` con spawner aleatorio | El Strategy sesgó la traza; la elimina EvoSuite y también la corrida con todas las trazas |
 | `this.spawner != null` | No es espuria: es falsa en el código actual | `new Board(2, null)` | Reveló un defecto latente |
 | `grid.getClass().getName() != spawner.getClass().getName()` | Compara clases sin relación | Siempre verdadera | Daikon puede inferir invariantes sin sentido |
 | `score % 4 == 0` | Correcta, pero por casualidad de nombre | — | Candidata a `repOK` |

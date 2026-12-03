@@ -203,7 +203,7 @@ print(RandomFuzzer(1000, 3000).fuzz(), end='')" \
 
 > El comando del enunciado `python3 fuzzer.py | java ... MainCLI` no funciona con nuestro `fuzzer.py`: su `main()` ejecuta el juego por su cuenta y solo imprime un resumen PASS/FAIL. Por eso se usa directamente la clase `RandomFuzzer`.
 
-Con las 5 partidas (puntajes de 568 a 2268) se eliminan `{2, 4}` en `canMergeWith`, `{4, 8}` en `mergeWith` y `WINNING_VALUE > score`. Siguen `score % size == 0` y `DEFAULT_SIZE != size-1`, porque el CLI siempre juega en 4x4. El detalle está en la sección 3.4.2 del informe.
+Con las 5 partidas (puntajes de 568 a 2268) se eliminan `{2, 4}` en `canMergeWith`, `{4, 8}` en `mergeWith` y `WINNING_VALUE > score`. Siguen `score % size == 0` y `DEFAULT_SIZE != size-1`, porque el CLI siempre juega en 4x4. El detalle está en la sección 3.4.2 del informe. La sección 8 muestra que al sumar la traza de Randoop a esta combinación también desaparece `score % size == 0`.
 
 ---
 
@@ -216,3 +216,22 @@ java -cp lib/daikon.jar daikon.tools.jtb.Annotate --format java daikon-invariant
 ```
 
 Con este proyecto falla con `java.lang.Error: This can't happen` y genera un `Cell.java-javaannotated` vacío. Lo más probable es que su parser no reconozca alguna sintaxis moderna del código, pero no se investigó.
+
+---
+
+## 8. Combinar todas las trazas
+
+Hasta acá las inferencias se hicieron sobre subconjuntos (manual, Randoop + fuzzer, EvoSuite, EvoSuite + fuzzer). También se puede correr Daikon una sola vez sobre **todas** las trazas juntas:
+
+```bash
+./scripts/daikon-all-traces.sh
+```
+
+El script usa las 9 trazas ya generadas (`ConsoleLauncherManual`, `ConsoleLauncherRandoop`, `evosuite`, `fuzzer1`…`fuzzer5` y `FuzzerCLI`) y produce:
+
+- `daikon-invariants/ConsoleLauncherAllTraces.inv.gz`
+- `daikon-invariants/daikon-output-all-traces.txt`
+
+No regenera trazas: hay que haber corrido antes las secciones 1–6.
+
+La corrida conjunta **no** agrega una invariante genuina nueva e importante: la única relación nueva a nivel de objeto es `WINNING_VALUE >= this.size` (débil), y aparecen algunas espurias condicionales nuevas (`score % size == 0`, `score != size-1`, `size one of {…}`) en ramas con pocos casos. La conclusión es que el valor de juntar todo está en **descartar** generalizaciones falsas, no en descubrir propiedades que ningún subconjunto ya hubiera mostrado.
