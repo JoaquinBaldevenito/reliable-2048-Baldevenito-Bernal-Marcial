@@ -91,9 +91,9 @@ public class Board {
     }
 
     /**
-     * Creates a default-size board from a string of comma-separated values.
+     * Creates a square board from a string of comma-separated values.
      *
-     * @param values the values for the 4x4 board, for example "[0,2,0,...]"
+     * @param values the board values, for example "[2,4,0,0]"
      * @throws IllegalArgumentException if the string is malformed or contains
      *                                  an invalid cell value
      */
@@ -102,17 +102,17 @@ public class Board {
     }
 
     /**
-     * Creates a default-size board from a string of comma-separated values using
+     * Creates a square board from a string of comma-separated values using
      * the given tile spawner.
      *
-     * @param values the values for the 4x4 board, for example "[0,2,0,...]"
+     * @param values the board values, for example "[2,4,0,0]"
      * @param spawner the strategy used to spawn tiles after moves
      * @throws IllegalArgumentException if the string is malformed or contains
      *                                  an invalid cell value
      */
     public Board(String values, AddTileStrategy spawner) {
         int[] cellValues = parseInitialBoard(values);
-        this.size = DEFAULT_SIZE;
+        this.size = (int) Math.sqrt(cellValues.length);
         this.grid = new Cell[size][size];
         this.score = 0;
         this.spawner = spawner;
@@ -122,8 +122,8 @@ public class Board {
     /**
      * Parses and validates all the cells of an initial board string.
      *
-     * @param values board string containing exactly 16 comma-separated values
-     * @return the 16 validated cell values in row-major order
+     * @param values board string containing a square number of comma-separated values
+     * @return the validated cell values in row-major order
      * @throws IllegalArgumentException if the string is malformed or contains
      *                                  an invalid cell value
      */
@@ -139,10 +139,10 @@ public class Board {
     /**
      * Validates the bracketed board format and separates its cell values.
      *
-     * @param values board string containing exactly 16 comma-separated values
+     * @param values board string containing a square number of comma-separated values
      * @return the cell value tokens in row-major order
      * @throws IllegalArgumentException if the string is null, lacks brackets,
-     *                                  or does not contain exactly 16 values
+     *                                  or does not contain a square number of values
      */
     private static String[] splitInitialBoard(String values) {
         if (values == null) {
@@ -152,9 +152,9 @@ public class Board {
             throw new IllegalArgumentException("Initial board must be enclosed in brackets");
         }
         String[] tokens = values.substring(1, values.length() - 1).split(",", -1);
-        if (tokens.length != DEFAULT_SIZE * DEFAULT_SIZE) {
-            throw new IllegalArgumentException(
-                    "Initial board must contain exactly " + (DEFAULT_SIZE * DEFAULT_SIZE) + " cells");
+        int size = (int) Math.sqrt(tokens.length);
+        if (size * size != tokens.length) {
+            throw new IllegalArgumentException("Initial board must contain a square number of cells");
         }
         return tokens;
     }
