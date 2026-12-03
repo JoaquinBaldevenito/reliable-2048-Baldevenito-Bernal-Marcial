@@ -75,7 +75,7 @@ public class CellTest {
         Cell cellA = new Cell(2);
 
         // Act & Assert
-        assertFalse(cellA.canMergeWith(cellA));
+        assertTrue(cellA.canMergeWith(cellA));
     }
 
     @Test
@@ -310,6 +310,8 @@ public class CellTest {
         assertEquals(".", strEmpty);
         assertEquals("2", strWithValue);
     }
+
+    @Test
     public void testValidCell() {
         Cell cell2 = new Cell(2);
         assertFalse(cell2.isEmpty());

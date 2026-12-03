@@ -1,15 +1,18 @@
 """Generate initial 2048 boards with a grammar and run them through the CLI."""
 
 import argparse
+import math
 import random
 import re
 import subprocess
 import sys
 from pathlib import Path
 
+from fuzzer import CLIRunner as MovementCLIRunner, RandomFuzzer
+
 # Project directory, used to locate Java classes and save results.
 ROOT = Path(__file__).resolve().parent
-# The board is a 4-by-4 grid, so it has 16 cells.
+# Default board size and cell count.
 BOARD_SIZE = 4
 BOARD_CELLS = BOARD_SIZE * BOARD_SIZE
 
@@ -52,11 +55,13 @@ class BoardCLIRunner(Runner):
         # Remove the brackets and convert the cell values to integers.
         values = [int(value) for value in board[1:-1].split(",")]
         # The CLI displays the score and a border around each row.
-        border = "+" + "-----+" * BOARD_SIZE
+        size = math.isqrt(len(values))
+        if size * size != len(values):
+            raise ValueError("Board must contain a square number of cells")
+        border = "+" + "-----+" * size
         lines = ["Score: 0", border]
-        for row in range(BOARD_SIZE):
-            # Select the four cells that make up this row.
-            cells = values[row * BOARD_SIZE : (row + 1) * BOARD_SIZE]
+        for row in range(size):
+            cells = values[row * size : (row + 1) * size]
             # Empty cells are displayed as spaces; other cells show their value.
             lines.append(
                 "|"
@@ -110,14 +115,14 @@ class Fuzzer:
 
 
 class GrammarBasedBoardFuzzer(Fuzzer):
-    """Expands a grammar to generate strings representing valid 4x4 boards."""
+    """Expands a grammar to generate strings representing valid square boards."""
 
     # Each key is a grammar symbol replaced by one of its alternatives.
     # Two tiles and one zero ensure that the board is non-empty and non-winning.
     GRAMMAR = {
         "<board>": ["[<initial-tile>,<initial-tile>,0,<remaining-cells>]"],
         "<initial-tile>": TILE_VALUES,
-        # Fill the remaining 13 cells by choosing values individually.
+        # Default grammar uses 13 remaining cells for a 4x4 board.
         "<remaining-cells>": [",".join(["<cell>"] * (BOARD_CELLS - 3))],
         "<cell>": CELL_VALUES,
     }
@@ -126,8 +131,12 @@ class GrammarBasedBoardFuzzer(Fuzzer):
         # A fixed seed makes the pseudo-random sequence reproducible.
         self.random = random.Random(seed)
 
-    def fuzz(self):
-        """Generates and returns a string with 16 comma-separated values."""
+    def fuzz(self, size=BOARD_SIZE):
+        """Generates and returns a string with size * size cell values."""
+        if size < 2:
+            raise ValueError("Board size must be at least 2")
+        grammar = self.GRAMMAR.copy()
+        grammar["<remaining-cells>"] = [",".join(["<cell>"] * (size * size - 3))]
         board = "<board>"
         while True:
             # Find the first grammar symbol that still needs expansion.
@@ -136,7 +145,7 @@ class GrammarBasedBoardFuzzer(Fuzzer):
                 # With no symbols left, the string is the completed board.
                 return board
             # Replace the symbol with a randomly selected alternative.
-            replacement = self.random.choice(self.GRAMMAR[match.group()])
+            replacement = self.random.choice(grammar[match.group()])
             board = board[: match.start()] + replacement + board[match.end() :]
 
 
@@ -145,12 +154,24 @@ class GrammarBasedBoardFuzzer(Fuzzer):
 def parse_arguments():
     """Reads and validates the script's command-line options."""
     parser = argparse.ArgumentParser(description=__doc__)
-    # Number of boards to generate and test with the CLI.
+    # Number of boards per size to generate and test with the CLI.
     parser.add_argument(
         "--count",
         type=int,
-        default=1000,
-        help="number of boards to generate and run (default: 1000)",
+        default=100,
+        help="number of boards per size (default: 100)",
+    )
+    parser.add_argument(
+        "--max-size",
+        type=int,
+        default=BOARD_SIZE,
+        help="maximum board size, starting from 4 (default: 4)",
+    )
+    parser.add_argument(
+        "--runner",
+        type=int,
+        default=None,
+        help="number of movement-fuzzer runs per board",
     )
     # Optional seed for reproducing a previously generated corpus.
     parser.add_argument(
@@ -170,6 +191,13 @@ def parse_arguments():
     # An empty or negative batch size is not valid.
     if args.count <= 0:
         parser.error("--count must be a positive integer")
+    if args.max_size < BOARD_SIZE:
+        parser.error("--max-size must be at least 4")
+    if args.runner is not None and args.runner <= 0:
+        parser.error("--runner must be a positive integer")
+    if (args.runner is not None and args.seed is not None
+            and not -(2 ** 63) <= args.seed < 2 ** 63):
+        parser.error("--seed must fit in a Java long when using --runner")
     return args
 
 
@@ -196,7 +224,11 @@ def main():
     # The fuzzer only generates strings; the runner is responsible for testing them.
     fuzzer = GrammarBasedBoardFuzzer(seed=args.seed)
     runner = BoardCLIRunner()
-    boards = [fuzzer.fuzz() for _ in range(args.count)]
+    boards = [
+        fuzzer.fuzz(size)
+        for size in range(BOARD_SIZE, args.max_size + 1)
+        for _ in range(args.count)
+    ]
 
     # Create the output directory if needed and save one board per line.
     output_path = args.output.resolve()
@@ -206,6 +238,12 @@ def main():
     # Initialize outcome counters and collect information about failed runs.
     outcomes = {PASS: 0, FAIL: 0, UNRESOLVED: 0}
     failures = []
+    movement_outcomes = {PASS: 0, FAIL: 0, UNRESOLVED: 0}
+    movement_failures = []
+    if args.runner is not None:
+        movement_fuzzer = RandomFuzzer(min_length=1000, max_length=50000)
+        movement_runner = MovementCLIRunner()
+        print(f"Running {args.runner} movement trials per board...", flush=True)
     for index, board in enumerate(boards, start=1):
         # Run the board and increment the corresponding outcome counter.
         result, outcome = runner.run(board)
@@ -214,10 +252,36 @@ def main():
             # Store the case number, board, and failure details.
             detail = "timeout" if result is None else result.stderr.strip()
             failures.append((index, board, detail or "unexpected CLI output"))
+        if args.runner is not None:
+            movement_runner.COMMAND = BoardCLIRunner.COMMAND.copy()
+            if args.seed is not None:
+                movement_runner.COMMAND += ["--seed", str(args.seed)]
+            movement_runner.COMMAND.append(board)
+            for trial in range(1, args.runner + 1):
+                moves = movement_fuzzer.fuzz()
+                result, outcome = movement_runner.run(moves)
+                movement_outcomes[outcome] += 1
+                if outcome != PASS and len(movement_failures) < 10:
+                    detail = "timeout" if result is None else (
+                        f"exit code {result.returncode}: {result.stderr.strip()}"
+                    )
+                    movement_failures.append((index, trial, board, moves, outcome, detail))
+            print(f"Completed boards: {index}/{len(boards)}", flush=True)
 
     # Print the summary and return a non-zero exit code if any run failed.
     print_results(len(boards), output_path, outcomes, failures)
-    return 1 if failures else 0
+    if args.runner is not None:
+        total = len(boards) * args.runner
+        print(f"Movement runs: {total}")
+        for outcome, count in movement_outcomes.items():
+            print(f"{outcome}: {count}/{total}")
+        for index, trial, board, moves, outcome, detail in movement_failures:
+            print(f"{outcome} board #{index}, trial #{trial}: {board} ({detail})", file=sys.stderr)
+            print(f"Moves: {moves.replace(chr(10), ' ').strip()}", file=sys.stderr)
+        missing = movement_outcomes[FAIL] + movement_outcomes[UNRESOLVED] - len(movement_failures)
+        if missing > 0:
+            print(f"... and {missing} more movement failures", file=sys.stderr)
+    return 1 if failures or movement_outcomes[FAIL] or movement_outcomes[UNRESOLVED] else 0
 
 
 if __name__ == "__main__":

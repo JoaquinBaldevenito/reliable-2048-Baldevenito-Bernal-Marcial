@@ -74,9 +74,6 @@ public final class Cell {
         if (other == null) {
             return false;
         }
-        if (this == other) {
-            return false;
-        }
         if (this.isEmpty() || other.isEmpty()) {
             return false;
         }

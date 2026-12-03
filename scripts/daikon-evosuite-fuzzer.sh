@@ -28,7 +28,7 @@ print(RandomFuzzer(1000, 3000).fuzz(), end='')" \
          --output-dir="$OUT" \
          --dtrace-file="fuzzer$i.dtrace.gz" \
          --ppt-select-pattern="$PATTERN" \
-         ar.edu.unrc.game2048.MainCLI > /dev/null
+         ar.edu.unrc.game2048.MainCLI --seed "$i" > /dev/null
 done
 
 # 3. Infer invariants over the EvoSuite trace and all fuzzer traces together.

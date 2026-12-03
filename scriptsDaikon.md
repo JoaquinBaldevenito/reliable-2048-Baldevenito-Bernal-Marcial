@@ -23,6 +23,8 @@ mise exec java@temurin-8 -- <comando>
 
 `mise exec` pone Java 8 en el `PATH` solo durante ese comando. Cuando termina, se vuelve a usar lo que dice `mise.toml`.
 
+> **Distinción bytecode/runtime:** el proyecto compila a bytecode Java 8 (`maven.compiler.source`/`maven.compiler.target` = 1.8 en `pom.xml`), mientras que el JDK de ejecución configurado en `mise.toml` es Java 11. EvoSuite (su runner de tests generados) requiere Java 8; Daikon requiere Java 11 o más. Por eso los tests de EvoSuite se ejecutan con `mise exec java@temurin-8 -- ...` y el resto de las herramientas con el Java 11 del repo.
+
 ---
 
 ## 1. Generar los tests con EvoSuite (opcional)
@@ -35,11 +37,11 @@ El script `runEvosuite.sh`:
 
 1. Descarga `evosuite-1.0.6.jar` si no está.
 2. Corre `mvn clean compile`.
-3. Corre EvoSuite sobre `Board`, `Cell` y `Movement`, con 60 segundos de búsqueda por clase (`-Dsearch_budget=60`).
+3. Corre EvoSuite sobre `Board`, `Cell` y `Movement` con seed fija y presupuesto determinista: `-seed=2048 -Dstopping_condition=MaxFitnessEvaluations -Dsearch_budget=10000` (evaluaciones).
 4. Escribe los tests en `src/test/java/ar/edu/unrc/game2048/`. **Reemplaza** los `*_ESTest.java` y `*_ESTest_scaffolding.java` existentes.
 5. Corre `mvn test -Pevosuite`.
 
-EvoSuite es aleatorio, así que cada corrida genera tests distintos. Solo hace falta correrlo de nuevo si cambiaron `Board` o `Cell`.
+Con seed fija y `MaxFitnessEvaluations`, la generación es reproducible. Solo hace falta correrlo de nuevo si cambiaron `Board`, `Cell` o `Movement`.
 
 ---
 
@@ -201,7 +203,7 @@ print(RandomFuzzer(1000, 3000).fuzz(), end='')" \
 
 > El comando del enunciado `python3 fuzzer.py | java ... MainCLI` no funciona con nuestro `fuzzer.py`: su `main()` ejecuta el juego por su cuenta y solo imprime un resumen PASS/FAIL. Por eso se usa directamente la clase `RandomFuzzer`.
 
-Con las 5 partidas (puntajes de 568 a 2268) se eliminan `{2, 4}` en `canMergeWith`, `{4, 8}` en `mergeWith` y `WINNING_VALUE > score`. Siguen `score % size == 0` y `DEFAULT_SIZE != size-1`, porque el CLI siempre juega en 4x4. El detalle está en la sección 3.4.2 del informe.
+Con las 5 partidas (puntajes de 568 a 2268) se eliminan `{2, 4}` en `canMergeWith`, `{4, 8}` en `mergeWith` y `WINNING_VALUE > score`. Siguen `score % size == 0` y `DEFAULT_SIZE != size-1`, porque el CLI siempre juega en 4x4. El detalle está en la sección 3.4.2 del informe. La sección 8 muestra que al sumar la traza de Randoop a esta combinación también desaparece `score % size == 0`.
 
 ---
 
@@ -214,3 +216,22 @@ java -cp lib/daikon.jar daikon.tools.jtb.Annotate --format java daikon-invariant
 ```
 
 Con este proyecto falla con `java.lang.Error: This can't happen` y genera un `Cell.java-javaannotated` vacío. Lo más probable es que su parser no reconozca alguna sintaxis moderna del código, pero no se investigó.
+
+---
+
+## 8. Combinar todas las trazas
+
+Hasta acá las inferencias se hicieron sobre subconjuntos (manual, Randoop + fuzzer, EvoSuite, EvoSuite + fuzzer). También se puede correr Daikon una sola vez sobre **todas** las trazas juntas:
+
+```bash
+./scripts/daikon-all-traces.sh
+```
+
+El script usa las 9 trazas ya generadas (`ConsoleLauncherManual`, `ConsoleLauncherRandoop`, `evosuite`, `fuzzer1`…`fuzzer5` y `FuzzerCLI`) y produce:
+
+- `daikon-invariants/ConsoleLauncherAllTraces.inv.gz`
+- `daikon-invariants/daikon-output-all-traces.txt`
+
+No regenera trazas: hay que haber corrido antes las secciones 1–6.
+
+La corrida conjunta **no** agrega una invariante genuina nueva e importante: la única relación nueva a nivel de objeto es `WINNING_VALUE >= this.size` (débil), y aparecen algunas espurias condicionales nuevas (`score % size == 0`, `score != size-1`, `size one of {…}`) en ramas con pocos casos. La conclusión es que el valor de juntar todo está en **descartar** generalizaciones falsas, no en descubrir propiedades que ningún subconjunto ya hubiera mostrado.

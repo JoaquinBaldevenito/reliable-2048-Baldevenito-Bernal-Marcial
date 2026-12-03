@@ -1,14 +1,13 @@
 """Generate initial 2048 boards with a grammar and run them through the CLI."""
 
 import argparse
+import math
 import random
-import re
 import subprocess
 import sys
 from pathlib import Path
 
 from board_fuzzer import (
-    BOARD_CELLS,
     CELL_VALUES,
     FAIL,
     PASS,
@@ -17,12 +16,6 @@ from board_fuzzer import (
     BoardCLIRunner,
     Fuzzer,
 )
-
-# Largest tile accepted by the specification. Adjust it to your project's rules.
-MAX_TILE = 2048
-
-# A cell written as decimal digits, optionally surrounded by whitespace.
-CELL_PATTERN = re.compile(r"\s*[0-9]+\s*")
 
 # Characters used when inserting or replacing: valid ones (digits, separators,
 # brackets) plus others that should never appear in a board.
@@ -65,13 +58,8 @@ INTERESTING_CELLS = [
 
 
 def is_valid_board(board):
-    """Checks whether a string is a well-formed 4x4 board."""
-    # The board must be enclosed in brackets and contain 16 comma-separated values.
-    if not (board.startswith("[") and board.endswith("]")):
-        return False
-    # Split the string into values and check that they are all valid cell values.
-    values = board[1:-1].split(",")
-    return len(values) == BOARD_CELLS and all(v in CELL_VALUES for v in values)
+    """Checks the format and game state of an initial square board."""
+    return parse_board(board) is not None
 
 
 class Mutator:
@@ -182,23 +170,32 @@ class MutationBoardFuzzer(Fuzzer):
 
 
 def parse_board(board: str):
-    """Returns the 16 cell values of a board, or None if it is not parseable."""
+    """Returns valid initial board values, or None if the board is invalid."""
     if not (board.startswith("[") and board.endswith("]")):
         return None
     cells = board[1:-1].split(",")
-    if len(cells) != BOARD_CELLS:
+    size = math.isqrt(len(cells))
+    if size * size != len(cells):
         return None
-    if not all(CELL_PATTERN.fullmatch(cell) for cell in cells):
+
+    # Match Java String.trim(), which removes characters up to U+0020.
+    trim_chars = "".join(chr(value) for value in range(33))
+    cells = [cell.strip(trim_chars) for cell in cells]
+    if not all(cell in CELL_VALUES for cell in cells):
         return None
-    return [int(cell) for cell in cells]
-
-
-def has_valid_values(values):
-    """Checks that every value is empty (0) or a power of two up to MAX_TILE."""
-    return all(
-        value == 0 or (2 <= value <= MAX_TILE and value & (value - 1) == 0)
-        for value in values
-    )
+    values = [int(cell) for cell in cells]
+    if sum(value != 0 for value in values) < 2:
+        return None
+    if 0 not in values:
+        for row in range(size):
+            for col in range(size):
+                index = row * size + col
+                if col + 1 < size and values[index] == values[index + 1]:
+                    return values
+                if row + 1 < size and values[index] == values[index + size]:
+                    return values
+        return None
+    return values
 
 
 class MutantCLIRunner(BoardCLIRunner):
@@ -241,22 +238,20 @@ class MutantCLIRunner(BoardCLIRunner):
             return result, FAIL
 
         values = parse_board(board)
-        # A board is acceptable if its values are valid, even if written oddly.
-        acceptable = values is not None and has_valid_values(values)
 
         # Clean rejection: exit code 2 and the validation message.
         if result.returncode == 2 and "Invalid initial board" in result.stderr:
-            if is_valid_board(board):
+            if values is not None:
                 self.reason = "valid board was rejected"
                 return result, FAIL
             return result, PASS
 
         # Accepted: it must be a valid board and be displayed correctly.
         if result.returncode == 0 and not result.stderr:
-            if not acceptable:
+            if values is None:
                 self.reason = "invalid board was accepted"
                 return result, FAIL
-            # Compare against the canonical form (e.g. "02" -> 2).
+            # Compare against the canonical form without cell whitespace.
             canonical = "[" + ",".join(str(value) for value in values) + "]"
             if self.expected_board(canonical) not in result.stdout:
                 self.reason = "displayed board differs from the supplied one"

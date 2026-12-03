@@ -9,8 +9,9 @@ classifies the outcome.  The two are kept separate so that different fuzzers
 can be combined with the same runner, and vice-versa.
 """
 
-import subprocess
+import argparse
 import random
+import subprocess
 from typing import Tuple
 
 # ---------------------------------------------------------------------------
@@ -140,10 +141,21 @@ class RandomFuzzer(Fuzzer):
 # ---------------------------------------------------------------------------
 
 def main():
-    runner = CLIRunner()
-    fuzzer = RandomFuzzer(min_length=1000, max_length=50000)
+    parser = argparse.ArgumentParser(description="Run random 2048 CLI tests.")
+    parser.add_argument("--trials", type=int, default=20,
+                        help="number of move sequences (default: 20)")
+    parser.add_argument("--seed", type=int, help="seed passed to the Java game")
+    args = parser.parse_args()
+    if args.trials < 1:
+        parser.error("--trials must be positive")
+    if args.seed is not None and not -(2 ** 63) <= args.seed < 2 ** 63:
+        parser.error("--seed must fit in a Java long")
 
-    trials = 20
+    runner = CLIRunner()
+    if args.seed is not None:
+        runner.COMMAND = runner.COMMAND + ["--seed", str(args.seed)]
+    fuzzer = RandomFuzzer(min_length=1000, max_length=50000)
+    trials = args.trials
     outcomes = {PASS: 0, FAIL: 0, UNRESOLVED: 0}
 
     print(f"Running {trials} fuzzing trials...\n")

@@ -241,6 +241,111 @@ no reportó errores: los 10.000 casos terminaron como `PASS` (`FAIL: 0`,
 `UNRESOLVED: 0`) y no se registraron fallos en `fails.txt`.
 
 
+---
+
+## Extra: tableros de distintos tamaños y fuzzer de movimientos
+
+Modificamos `board_fuzzer.py` para generar tableros cuadrados de distintos
+tamaños. Con `--max-size` se indica el tamaño máximo: se generan tableros desde
+4×4 hasta ese tamaño, inclusive. Por defecto, el máximo es 4. `--count`
+indica cuántos tableros se generan por tamaño y su valor predeterminado es 100.
+
+Por ejemplo, este comando genera 100 tableros de 4×4, 100 de 5×5 y 100 de 6×6:
+
+```bash
+python3 board_fuzzer.py --max-size 6 --seed 42
+```
+
+Si se usa `--count`, se puede elegir cuántos tableros generar por tamaño:
+
+```bash
+python3 board_fuzzer.py --max-size 6 --count 10 --seed 42
+```
+
+Este comando genera 10 tableros de cada tamaño, es decir, 30 en total.
+
+También se puede usar `--runner N` para ejecutar N partidas con el fuzzer de
+movimientos sobre cada tablero generado:
+
+```bash
+python3 board_fuzzer.py --max-size 6 --runner 100 --seed 42
+```
+
+En este ejemplo se generan 300 tableros y se ejecutan 30.000 partidas. Sin
+`--runner`, solo se comprueba la carga de cada tablero. Cuando se indica
+`--seed`, se usa tanto para generar los tableros como para la aparición de
+fichas en las partidas; las secuencias de movimientos siguen siendo aleatorias.
+El resumen muestra por separado los resultados de carga y de las partidas.
+
+Para poder cargar los nuevos tableros, `Board(String)` ahora obtiene el tamaño
+de la cantidad de celdas y rechaza las cantidades que no forman un cuadrado.
+El mutador conserva su implementación para tableros de 4×4 y no debe usarse
+con un corpus que contenga otros tamaños.
+
+Para comprobar los cambios, generamos dos tableros de cada tamaño entre 4×4 y
+6×6, con dos partidas por tablero y seed 42. Las 6 cargas y las 12 partidas
+dieron `PASS`. Además, con la cantidad predeterminada
+se generaron y cargaron 100 tableros de cada uno de esos tres tamaños. En otra
+prueba, `--runner 100` ejecutó 100 partidas sobre un tablero y todas pasaron.
+
+### Ejecución con tableros de hasta 50×50
+
+Ejecutamos el fuzzer con cinco tableros por tamaño y cinco partidas por tablero:
+
+```bash
+python3 board_fuzzer.py --max-size 50 --count 5 --runner 5 --seed 42
+```
+
+Se generaron 235 tableros, cinco para cada tamaño entre 4×4 y 50×50.
+La carga de los 235 tableros dio `PASS`, sin `FAIL` ni `UNRESOLVED`.
+De las 1.175 partidas, 1.162 dieron `PASS`, ninguna dio `FAIL` y 13
+quedaron `UNRESOLVED` por superar el límite de 10 segundos por partida.
+Por esos resultados inconclusos, el proceso terminó con código 1.
+
+La seed 42 controla la generación de los tableros y las fichas del juego,
+pero no las secuencias aleatorias de movimientos. Por lo tanto, otra
+ejecución puede producir resultados diferentes. Los timeouts no confirman un
+fallo del juego; esas partidas no pudieron clasificarse dentro del límite.
+
+### Fuzzing de mutaciones con tableros de hasta 50×50
+
+Adaptamos el oráculo de `mutation_fuzzer.py` para reconocer tableros iniciales
+válidos e inválidos de distintos tamaños. La limitación a 4×4 mencionada antes
+corresponde a la versión anterior del mutador. Entre los mutantes inválidos se
+incluyen los que tienen una cantidad de celdas que no forma un cuadrado: esos
+tableros también se envían a Java para comprobar que sean rechazados.
+
+Ejecutamos cinco mutantes por cada uno de los 235 tableros generados
+anteriormente, aplicando hasta tres mutaciones por intento y usando seed 42:
+
+```bash
+python3 mutation_fuzzer.py \
+  --input grammar-based-fuzzer/fuzzed_boards_50x50.txt \
+  --output grammar-based-fuzzer/mutated_boards_2.txt \
+  --fails grammar-based-fuzzer/fails_2.txt \
+  --mutants 5 --max-mutations 3 --seed 42
+```
+
+La ejecución se realizó con el fuzzer y el juego compilado en un directorio
+aislado, sin modificar el `target` del repositorio. Los resultados fueron:
+
+```text
+Mutants: 1175
+PASS: 1175/1175
+FAIL: 0/1175
+UNRESOLVED: 0/1175
+```
+
+`PASS` significa que Java rechazó correctamente el tablero inválido; `FAIL`
+señala un comportamiento inesperado y `UNRESOLVED` una ejecución que no pudo
+clasificarse, por ejemplo por timeout. No se encontraron fallos en esta
+ejecución. De los mutantes, 336 conservaban los corchetes pero tenían una
+cantidad no cuadrada de celdas; todos fueron rechazados correctamente.
+
+Los 1.175 tableros mutados quedaron en
+`grammar-based-fuzzer/mutated_boards_2.txt`. El archivo
+`grammar-based-fuzzer/fails_2.txt` quedó vacío porque no hubo fallos ni casos
+inconclusos. La seed permite volver a generar los mismos mutantes.
 
 ---
 

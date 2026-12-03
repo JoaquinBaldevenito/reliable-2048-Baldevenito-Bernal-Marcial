@@ -21,10 +21,10 @@ mvn clean compile && python3 fuzzer.py                # Run fuzzer (with -ea ena
 
 All three suites were evaluated under identical conditions using JaCoCo and PIT (v1.15.0), using the execution commands defined in *Execution Modes* with their respective profile.
 
-Generation of automated suites:
+Generation of automated suites (historical run; the reproducible commands are in `RUN.md` and `runEvosuite.sh`):
 
 ```bash
-# Randoop (--time-limit=30, all 3 classes generated together)
+# Randoop historical run (--time-limit=30, all 3 classes generated together)
 mvn clean compile
 java -cp "lib/randoop-all-4.3.4.jar:target/classes" randoop.main.Main gentests \
   --testclass=ar.edu.unrc.game2048.Cell \
@@ -32,7 +32,7 @@ java -cp "lib/randoop-all-4.3.4.jar:target/classes" randoop.main.Main gentests \
   --testclass=ar.edu.unrc.game2048.Movement \
   --time-limit=30 --junit-output-dir=src/test/java --junit-package-name=randoopTests
 
-# EvoSuite (search_budget=60 per class; see runEvosuite.sh)
+# EvoSuite historical run (search_budget=60 per class)
 java -jar evosuite-1.0.6.jar -projectCP target/classes -class <Class> \
   -Dsearch_budget=60 -Dtest_dir=src/test/java -Duse_separate_classloader=false
 
@@ -200,7 +200,7 @@ The method initializes an empty string, determines sequence length via `random.r
 
 ### Fuzzer Execution Results
 
-Running the baseline configuration in `main()` (1000 to 50000 moves, 20 trials) produced: **20 PASS, 0 FAIL, 0 UNRESOLVED**. The game consistently terminated with exit code 0 and produced no output on `stderr`.
+Running the baseline configuration in `main()` (1000 to 50000 moves, 20 trials) produced: **20 PASS, 0 FAIL, 0 UNRESOLVED**. The game consistently terminated with exit code 0 and produced no output on `stderr`. A larger 20,000-trial run with seed 42 is reported in the appendix.
 
 To observe how game depth varies with input size, additional experiments were conducted tracking maximum tile values and scores:
 
@@ -239,4 +239,37 @@ However, automated tools do not match the oracle precision of the **manual test 
 
 The **CLI Fuzzer** is uniquely complementary: it is the only technique that exercises `MainCLI` (which sits at 0% across all unit test suites) and validates end-to-end program execution. Its primary limitation lies in oracle strength: without differential testing or reference models, it relies strictly on crashes and `repOK()` assertion checks. Furthermore, purely random input generation cannot navigate through the state space toward deep game milestones such as the 2048 winning tile.
 
-**Conclusion:** A multi-layered strategy provides the highest assurance: EvoSuite quickly builds baseline structural branch coverage, manual unit testing guarantees domain correctness through semantic oracles, and CLI fuzzing paired with invariants guards against end-to-end runtime corruption.
+**Conclusion:** A multi-layered strategy provides the highest assurance: EvoSuite quickly builds baseline structural branch coverage, manual unit testing checks domain correctness through semantic oracles, and CLI fuzzing with `repOK()` assertions checks end-to-end structural integrity. The 20,000-run campaign below found no crashes or invariant violations, but it does not validate merge/score correctness or measure coverage.
+
+---
+
+## Appendix: 20,000 fuzzing executions with seed 42
+
+We used the project's `fuzzer.py` to run 20,000 games with assertions enabled
+and seed 42. For each game, the fuzzer generated a sequence of 1,000 to 49,999
+random moves. We used this command from the repository root:
+
+```bash
+mvn compile && python3 fuzzer.py --trials 20000 --seed 42
+```
+
+| Result | Executions |
+| --- | ---: |
+| PASS | 20,000 |
+| FAIL | 0 |
+| UNRESOLVED | 0 |
+
+All executions returned exit code 0, without errors on `stderr` or timeouts.
+Every game printed `Seed: 42`. All 20,000 games reached Game Over, and none
+displayed the message for reaching 2048.
+
+Since we ran with `-ea`, `board.repOK()` was checked after each processed
+move, and no assertion failed. We did not find a crash or an invariant
+violation in these runs. This does not mean the game is completely correct:
+the fuzzer does not check whether merges or scores are right, and we did not
+measure coverage.
+
+The seed controls the game's tile generation, not the fuzzer's random move
+sequences. Running the command again uses seed 42 for the game but will not
+necessarily generate the same moves. We also did not run these cases without
+assertions or with other game seeds.

@@ -74,6 +74,8 @@ java -cp "lib/randoop-all-4.3.4.jar:target/classes" randoop.main.Main gentests \
 
 ```
 
+For a fully reproducible rerun, use the command in `RUN.md`: `--randomseed=2048 --deterministic=true --time-limit=0 --generated-limit=1000`, with `--omit-methods` for `AddRandomTile()`
+
 ## 2. Code Coverage Comparison
 
 We evaluated the Randoop test suites using JaCoCo and PIT, and compared the results with our manual suite from Phase 2.
