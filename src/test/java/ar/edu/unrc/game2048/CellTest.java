@@ -310,6 +310,8 @@ public class CellTest {
         assertEquals(".", strEmpty);
         assertEquals("2", strWithValue);
     }
+
+    @Test
     public void testValidCell() {
         Cell cell2 = new Cell(2);
         assertFalse(cell2.isEmpty());
