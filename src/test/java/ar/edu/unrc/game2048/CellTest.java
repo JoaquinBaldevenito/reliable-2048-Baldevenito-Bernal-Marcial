@@ -75,7 +75,7 @@ public class CellTest {
         Cell cellA = new Cell(2);
 
         // Act & Assert
-        assertFalse(cellA.canMergeWith(cellA));
+        assertTrue(cellA.canMergeWith(cellA));
     }
 
     @Test

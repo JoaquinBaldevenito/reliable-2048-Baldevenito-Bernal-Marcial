@@ -761,6 +761,22 @@ public class BoardTest {
     }
 
     @Test
+    public void sameCellInstanceInAdjacentPositionsMerges() {
+        // Arrange: la misma instancia en (0,0) y (0,1)
+        Board board = new Board(2);
+        Cell c = new Cell(2);
+        board.setCell(0, 0, c);
+        board.setCell(0, 1, c);
+        board.setCell(1, 0, new Cell(4));
+        board.setCell(1, 1, new Cell(8));
+
+        // Act & Assert
+        assertFalse(board.isLosingBoard());
+        assertTrue(board.moveLeft());
+        assertEquals(new Cell(4), board.getCell(0, 0));
+    }
+
+    @Test
     public void isLosingBoardFalseWhenRightmostPairCanMerge() {
         Board grid = createEmptyBoard();
         // Único merge posible: (0,2) y (0,3)
